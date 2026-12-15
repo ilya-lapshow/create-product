@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>AutoStudio.io</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1220px;padding:4vw;background:#EFE7D6;color:#0F3D2E;font:16px/1.45 system-ui}
+strong{letter-spacing:.13em;font-size:.8rem}h1{font-size:clamp(2rem,5vw,4rem);line-height:1.04;margin:.4em 0;letter-spacing:-.05em}
+button,input{font:inherit;border:1px solid #0F3D2E;border-radius:9px;padding:.52em .85em;background:white;color:inherit;max-width:100%}
+button{background:#0F3D2E;color:white;cursor:pointer;border:none}button:hover{box-shadow:0 0 0 2px #C8A951}button.alt{background:#C8A951;color:#0F3D2E}
+nav{display:flex;gap:.6em;flex-wrap:wrap}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:16px}
+section{min-width:0}article{background:white;border-radius:16px;padding:20px;margin:12px 0;box-shadow:0 6px 24px #0F3D2E0B}
+h2{border-top:3px solid #0F3D2E;padding-top:.7em;font-size:1.1em}label{display:block;font-size:.85em;margin:.8em 0}label input{display:block;width:100%;margin-top:.25em}
+p,small,summary{overflow-wrap:anywhere}#notice{font-weight:bold}details{font-size:.84em;margin-top:1em}summary{cursor:pointer}
+</style>
+<strong>AutoStudio.io / ПИЛОТ</strong>
+<h1></h1>
+<nav><button id="add"></button><button class="alt" id="demo">Добавить пример</button><button class="alt" id="save">Скачать журнал</button><button class="alt" id="load">Загрузить журнал</button><input id="file" type="file" accept=".json" hidden></nav>
+<p>Локальная сессия. Скачайте журнал перед закрытием. Для продолжения загрузите его в пустую сессию.</p>
+<p role="status" id="notice"></p>
+<main></main>
+<script>
+"use strict";
+const spec = __SPEC__;
+const {name:project, unit, fields, stages, required, sample} = spec;
+const signature = JSON.stringify([project, unit, fields, stages, required]);
+let rows = [];
+function missing(row, target) {
+  return [...new Set(required.slice(0, target).flat())].filter(k => !row.data[fields.indexOf(k)].trim());
+}
+function validate(obj) {
+  if (!obj || obj.signature !== signature || !Array.isArray(obj.rows) ||
+      !obj.rows.every(r => r && Number.isInteger(r.step) && r.step >= 0 && r.step < stages.length &&
+        Array.isArray(r.data) && r.data.length === fields.length &&
+        r.data.every(v => typeof v === "string" && v.length <= 500) &&
+        Array.isArray(r.log) && r.log.every(v => typeof v === "string") &&
+        missing(r, r.step).length === 0)) throw Error("Несовместимый журнал");
+  return obj.rows;
+}
+function move(row, delta) {
+  const target = row.step + delta;
+  if (target < 0 || target >= stages.length || Math.abs(delta) !== 1) return "Граница процесса";
+  const need = missing(row, target);
+  if (need.length) return "Заполните поля - " + need.join(", ");
+  row.step = target;
+  row.log.push(new Date().toISOString() + " · " + stages[target]);
+  return "";
+}
+const get = id => document.getElementById(id);
+function el(root, tag, text) {
+  const child = document.createElement(tag);
+  if (text !== undefined) child.textContent = text;
+  root.append(child);
+  return child;
+}
+function draw(message = "") {
+  get("notice").textContent = message;
+  const board = document.querySelector("main");
+  board.replaceChildren();
+  stages.forEach((stage, step) => {
+    const col = el(board, "section");
+    el(col, "h2", stage + " · " + rows.filter(r => r.step === step).length);
+    rows.forEach((row, i) => {
+      if (row.step !== step) return;
+      const card = el(col, "article");
+      el(card, "strong", unit + " №" + (i + 1));
+      fields.forEach((field, j) => {
+        const input = el(el(card, "label", field), "input");
+        input.maxLength = 500;
+        input.value = row.data[j];
+        input.readOnly = required.slice(0, step).flat().includes(field);
+        input.oninput = () => { row.data[j] = input.value; };
+      });
+      const actions = el(card, "nav");
+      if (step) el(actions, "button", "Назад").onclick = () => draw(move(row, -1));
+      if (step + 1 < stages.length) el(actions, "button", "Дальше").onclick = () => draw(move(row, 1));
+      const history = el(card, "details");
+      el(history, "summary", "История этапов");
+      row.log.forEach(line => el(history, "p", line));
+    });
+  });
+}
+function add(data) {
+  rows.push({step:0, data, log:[new Date().toISOString() + " · " + stages[0]]});
+  draw();
+}
+document.querySelector("h1").textContent = project;
+document.title = project + " · AutoStudio.io";
+get("add").textContent = "+ " + unit;
+get("add").onclick = () => add(fields.map(() => ""));
+get("demo").onclick = () => add([...sample]);
+get("save").onclick = () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify({signature, rows})], {type:"application/json"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "journal.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+};
+get("load").onclick = () => get("file").click();
+get("file").onchange = async event => {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (!file) return;
+  try {
+    const batch = validate(JSON.parse(await file.text()));
+    if (rows.length) return draw("Для импорта откройте файл приложения в новой вкладке");
+    rows = batch;
+    draw("Загружено записей - " + rows.length);
+  } catch { draw("Проверьте файл и версию процесса"); }
+};
+draw();
+</script></html>
