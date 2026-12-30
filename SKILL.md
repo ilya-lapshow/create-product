@@ -1,7 +1,7 @@
 ---
 name: create-product
 description: Создай рабочую первую версию продукта из бизнес-задачи, проведи контрольный сценарий и спланируй пилот. Для операционных процессов собери автономное приложение с этапами, проверками и экспортом.
-license: "AutoStudio.io | AS-93F9A84B364C15FFB844 | AS-1.0 | См. LICENSE.txt"
+license: "AutoStudio.io | AS-93F9A84B364C15FFB844 | AS-Free-1.0 | См. LICENSE.txt"
 ---
 # От проблемы до пилота
 
@@ -19,4 +19,4 @@ python3 scripts/build.py examples/rollout.json pilot.html
 
 ---
 
-© AutoStudio.io · AS-93F9A84B364C15FFB844 · AS-1.0. Коммерческая работа по договору. Передача и распространение навыка запрещены. См. LICENSE.txt.
+© AutoStudio.io · AS-Free-1.0. Условия бесплатного использования в LICENSE.txt.

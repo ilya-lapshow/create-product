@@ -1,7 +1,7 @@
 {
   "id": "AS-93F9A84B364C15FFB844",
   "holder": "AutoStudio.io",
-  "edition": "AS-1.0",
+  "edition": "AS-Free-1.0",
   "product": "AutoStudio.io · Создай мне продукт",
   "agent": "create-product",
   "version": "1.0.0",
@@ -10,6 +10,11 @@
   "transfer": false,
   "redistribution": false,
   "sublicensing": false,
-  "licensee": "individual-order",
-  "terms_sha256": "95332dd28f383ee235aa38ef05da1b3a07db68f89bc4bad69d73413173bcd633"
+  "licensee": "public",
+  "terms_sha256": "b3460b29a9b0f381df6f84918a3533806c1dcaf36c2a0727608fec4c5377d567",
+  "personal_use": true,
+  "business_use": true,
+  "fee_required": false,
+  "attribution": true,
+  "resale": false
 }
